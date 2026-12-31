@@ -1,0 +1,26 @@
+uji,arus,n,koefisien,bawah95,atas95,p,r2
+Utama,Pendapatan tetap,46,1.4530,0.4782,2.4279,0.0044,0.3323
+Tanpa 2025,Pendapatan tetap,34,0.7088,0.1995,1.2180,0.0079,0.1571
+Ditambah arus bulan lalu,Pendapatan tetap,45,0.5982,-0.0515,1.2480,0.0702,0.5629
+Ditambah IHSG,Pendapatan tetap,43,1.1938,0.3358,2.0518,0.0076,0.4048
+Ditambah BI-Rate,Pendapatan tetap,46,1.3825,0.5861,2.1789,0.0011,0.4222
+Ditambah kurs,Pendapatan tetap,43,2.0919,0.8528,3.3310,0.0015,0.4299
+Ditambah yield SBN,Pendapatan tetap,46,1.0922,0.0698,2.1146,0.0369,0.3693
+Utama,Terproteksi,46,0.2121,-0.0520,0.4763,0.1127,0.0296
+Tanpa 2025,Terproteksi,34,0.1807,-0.1855,0.5470,0.3223,0.0229
+Ditambah arus bulan lalu,Terproteksi,45,0.1452,-0.1256,0.4160,0.2854,0.0140
+Ditambah IHSG,Terproteksi,43,0.2188,-0.1063,0.5439,0.1814,0.0200
+Ditambah BI-Rate,Terproteksi,46,0.1785,-0.0843,0.4412,0.1778,0.1150
+Ditambah kurs,Terproteksi,43,0.1109,-0.2966,0.5184,0.5853,0.0159
+Ditambah yield SBN,Terproteksi,46,0.0103,-0.4414,0.4621,0.9634,0.0779
+Utama,Selisih,46,1.2409,0.2902,2.1916,0.0117,0.2220
+Tanpa 2025,Selisih,34,0.5280,-0.1402,1.1962,0.1173,0.0700
+Ditambah arus bulan lalu,Selisih,45,0.8498,0.0258,1.6738,0.0436,0.3803
+Ditambah IHSG,Selisih,43,0.9750,0.2108,1.7392,0.0137,0.3374
+Ditambah BI-Rate,Selisih,46,1.2040,0.3461,2.0620,0.0070,0.2446
+Ditambah kurs,Selisih,43,1.9810,1.0443,2.9177,0.0001,0.3563
+Ditambah yield SBN,Selisih,46,1.0819,-0.1749,2.3387,0.0897,0.2286
+Ditambah arus bulan lalu kedua produk,Selisih,45,0.6714,-0.1334,1.4761,0.0996,0.4009
+Utama,Campuran,46,0.1484,-0.4771,0.7738,0.6349,0.0029
+Imbal hasil terproteksi 0.3%,Selisih,46,1.2409,0.2902,2.1916,0.0117,0.2220
+Imbal hasil terproteksi 0.7%,Selisih,46,1.2409,0.2902,2.1916,0.0117,0.2220

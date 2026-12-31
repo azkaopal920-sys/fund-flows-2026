@@ -1,0 +1,6 @@
+                      ukuran  n  per_10_ihsg  bawah95  atas95     p    r2
+     Saham asuransi jiwa (%) 45        5.706    4.761   6.651 0.000 0.730
+Total aset asuransi jiwa (%) 45        1.236    0.922   1.550 0.000 0.297
+             Kredit bank (%) 45       -0.217   -0.557   0.123 0.205 0.033
+           NPL (poin persen) 45        0.004   -0.020   0.028 0.739 0.001
+IHSG -41.5%, saham asuransi -23.4%, atau 5.6% untuk tiap 10% IHSG

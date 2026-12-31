@@ -1,0 +1,11 @@
+                                     model  naik_0,5  naik_1  naik_1,5  bawah80_naik_1  atas80_naik_1
+Model 1 (tanpa 2025, plus arus bulan lalu)       5.2    10.1      14.7             2.2           17.7
+    Model 2 (tanpa 2025, imbal hasil saja)       6.5    12.5      18.3             6.6           18.1
+Model 3 (semua data, plus arus bulan lalu)       9.9    19.0      27.4             8.9           30.3
+    Model 4 (semua data, imbal hasil saja)      13.2    25.3      36.5            15.2           34.2
+                               Harga turun       3.1     6.2       9.3             NaN            NaN
+
+               model  total_2026  rata_meleset_per_bulan
+           Kenyataan       -48.1                     NaN
+    Imbal hasil saja       -19.2                     6.7
+Plus arus bulan lalu       -20.6                     5.7

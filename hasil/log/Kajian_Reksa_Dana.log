@@ -1,0 +1,424 @@
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+      name:  <unnamed>
+       log:  log file\Kajian_Reksa_Dana_Azka Azfalah Nauval.log
+  log type:  text
+ opened on:  31 Dec 2026, 15:45:06
+
+. 
+. * Pembanding otomatis: hasil Stata dicek dengan hasil Python
+. capture program drop cek
+
+. program define cek
+  1.     args nama hasil target tol
+  2.     if abs((`hasil') - (`target')) <= `tol' {
+  3.         display as result "COCOK | `nama' | Stata = " %9.3f (`hasil') " | Python = " %9.3f (`target')
+  4.     }
+  5.     else {
+  6.         display as error  "BEDA  | `nama' | Stata = " %9.3f (`hasil') " | Python = " %9.3f (`target')
+  7.     }
+  8. end
+
+. 
+. * ---------- 1. Gabungkan indeks dan data bulanan ----------
+. import delimited "$data\indeks_reksadana.csv", clear varnames(1) case(lower) asdouble
+(encoding automatically selected: ISO-8859-9)
+(4 vars, 61 obs)
+
+. gen m = monthly(bulan, "YM")
+
+. format m %tm
+
+. tsset m
+
+Time variable: m, 2021m12 to 2026m12
+        Delta: 1 month
+
+. gen double r_pt  = pendapatan_tetap/L.pendapatan_tetap - 1
+(1 missing value generated)
+
+. gen double r_cam = campuran/L.campuran - 1
+(1 missing value generated)
+
+. gen double imbal3 = 100*(L1.r_pt + L2.r_pt + L3.r_pt)   // tiga bulan sebelumnya, persen
+(4 missing values generated)
+
+. keep m r_pt r_cam imbal3
+
+. tempfile indeks
+
+. save "`indeks'"
+file ST_6a08_000001.tmp saved as .dta format
+
+. 
+. import delimited "$data\data_bulanan.csv", clear varnames(1) case(lower) asdouble
+(encoding automatically selected: ISO-8859-1)
+(23 vars, 47 obs)
+
+. gen m = monthly(bulan, "YM")
+
+. format m %tm
+
+. merge 1:1 m using "`indeks'", keep(match) nogenerate
+
+    Result                      Number of obs
+    -----------------------------------------
+    Not matched                             0
+    Matched                                47  
+    -----------------------------------------
+
+. tsset m
+
+Time variable: m, 2023m1 to 2026m11
+        Delta: 1 month
+
+. 
+. * ---------- 2. Arus = NAB(t) - NAB(t-1) x (1 + imbal hasil) ----------
+. gen double arus_pt = rd_pendapatan_tetap - L.rd_pendapatan_tetap*(1 + r_pt)
+(1 missing value generated)
+
+. gen double arus_tp = rd_terproteksi - L.rd_terproteksi*(1 + 0.005)   // asumsi 0,5% per bulan
+(1 missing value generated)
+
+. gen double harga_pt = L.rd_pendapatan_tetap*r_pt
+(1 missing value generated)
+
+. gen double f_pt = 100*arus_pt/L.rd_pendapatan_tetap
+(1 missing value generated)
+
+. gen double f_tp = 100*arus_tp/L.rd_terproteksi
+(1 missing value generated)
+
+. gen double selisih = f_pt - f_tp
+(1 missing value generated)
+
+. gen th = year(dofm(m))
+
+. tabstat arus_pt harga_pt, by(th) statistics(sum)     // 2026: -48,1 dan -3,3
+
+Summary statistics: Sum
+Group variable: th 
+
+      th |   arus_pt  harga_pt
+---------+--------------------
+    2023 | -4.697363  5.349263
+    2024 | -1.917272  4.360572
+    2025 |  84.64044  13.37346
+    2026 | -48.09189 -3.259509
+---------+--------------------
+   Total |  29.93391  19.82379
+------------------------------
+
+. quietly summarize arus_pt if th == 2026
+
+. cek "Arus pendapatan tetap 2026 (Rp triliun)" `=r(sum)' -48.09 0.05
+COCOK | Arus pendapatan tetap 2026 (Rp triliun) | Stata =   -48.092 | Python =   -48.090
+
+. quietly summarize harga_pt if th == 2026
+
+. cek "Efek harga 2026 (Rp triliun)" `=r(sum)' -3.26 0.05
+COCOK | Efek harga 2026 (Rp triliun) | Stata =    -3.260 | Python =    -3.260
+
+. 
+. * ---------- 3. Uji utama: OLS, galat baku Newey-West 3 lag ----------
+. newey f_pt imbal3, lag(3)
+
+Regression with Newey–West standard errors      Number of obs     =         46
+Maximum lag = 3                                 F(  1,        44) =       9.02
+                                                Prob > F          =     0.0044
+
+------------------------------------------------------------------------------
+             |             Newey–West
+        f_pt | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+      imbal3 |   1.453039   .4837008     3.00   0.004     .4782038    2.427874
+       _cons |  -1.067041   .3878524    -2.75   0.009    -1.848706   -.2853759
+------------------------------------------------------------------------------
+
+. cek "Uji utama, pendapatan tetap" `=_b[imbal3]' 1.453 0.005
+COCOK | Uji utama, pendapatan tetap | Stata =     1.453 | Python =     1.453
+
+. newey f_tp imbal3, lag(3)
+
+Regression with Newey–West standard errors      Number of obs     =         46
+Maximum lag = 3                                 F(  1,        44) =       2.62
+                                                Prob > F          =     0.1127
+
+------------------------------------------------------------------------------
+             |             Newey–West
+        f_tp | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+      imbal3 |   .2121292   .1310617     1.62   0.113    -.0520083    .4762666
+       _cons |    .207063   .2156248     0.96   0.342    -.2275002    .6416263
+------------------------------------------------------------------------------
+
+. cek "Uji utama, terproteksi" `=_b[imbal3]' 0.212 0.005
+COCOK | Uji utama, terproteksi | Stata =     0.212 | Python =     0.212
+
+. newey selisih imbal3, lag(3)
+
+Regression with Newey–West standard errors      Number of obs     =         46
+Maximum lag = 3                                 F(  1,        44) =       6.92
+                                                Prob > F          =     0.0117
+
+------------------------------------------------------------------------------
+             |             Newey–West
+     selisih | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+      imbal3 |    1.24091   .4717435     2.63   0.012      .290173    2.191646
+       _cons |  -1.274104   .4384531    -2.91   0.006    -2.157748     -.39046
+------------------------------------------------------------------------------
+
+. cek "Uji utama, selisih" `=_b[imbal3]' 1.241 0.005
+COCOK | Uji utama, selisih | Stata =     1.241 | Python =     1.241
+
+. 
+. * ---------- 4. Uji ketahanan ----------
+. gen double ihsg3 = 100*(ln(L.ihsg) - ln(L4.ihsg))
+(4 missing values generated)
+
+. gen double kurs3 = 100*(ln(L.jisdor) - ln(L4.jisdor))
+(4 missing values generated)
+
+. newey f_pt imbal3 L.f_pt, lag(3)
+
+Regression with Newey–West standard errors      Number of obs     =         45
+Maximum lag = 3                                 F(  2,        42) =      22.29
+                                                Prob > F          =     0.0000
+
+------------------------------------------------------------------------------
+             |             Newey–West
+        f_pt | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+      imbal3 |   .5982418   .3219842     1.86   0.070    -.0515485    1.248032
+             |
+        f_pt |
+         L1. |   .5875385    .126885     4.63   0.000     .3314743    .8436028
+             |
+       _cons |  -.4344149   .3061954    -1.42   0.163    -1.052342    .1835124
+------------------------------------------------------------------------------
+
+. cek "Pendapatan tetap, arus bulan lalu" `=_b[imbal3]' 0.598 0.005
+COCOK | Pendapatan tetap, arus bulan lalu | Stata =     0.598 | Python =     0.598
+
+. newey f_pt imbal3 ihsg3, lag(3)
+
+Regression with Newey–West standard errors      Number of obs     =         43
+Maximum lag = 3                                 F(  2,        40) =       5.34
+                                                Prob > F          =     0.0088
+
+------------------------------------------------------------------------------
+             |             Newey–West
+        f_pt | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+      imbal3 |   1.193799   .4245448     2.81   0.008     .3357615    2.051836
+       ihsg3 |   .0777433   .0425721     1.83   0.075     -.008298    .1637847
+       _cons |  -.6668395   .5625895    -1.19   0.243    -1.803875    .4701963
+------------------------------------------------------------------------------
+
+. cek "Pendapatan tetap, IHSG" `=_b[imbal3]' 1.194 0.005
+COCOK | Pendapatan tetap, IHSG | Stata =     1.194 | Python =     1.194
+
+. newey f_pt imbal3 L.bi_rate, lag(3)
+
+Regression with Newey–West standard errors      Number of obs     =         46
+Maximum lag = 3                                 F(  2,        43) =       6.46
+                                                Prob > F          =     0.0035
+
+------------------------------------------------------------------------------
+             |             Newey–West
+        f_pt | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+      imbal3 |   1.382517   .3948885     3.50   0.001     .5861486    2.178886
+             |
+     bi_rate |
+         L1. |  -2.029817   1.032613    -1.97   0.056    -4.112279     .052645
+             |
+       _cons |   10.44497   5.891422     1.77   0.083     -1.43622    22.32615
+------------------------------------------------------------------------------
+
+. cek "Pendapatan tetap, BI-Rate" `=_b[imbal3]' 1.383 0.005
+COCOK | Pendapatan tetap, BI-Rate | Stata =     1.383 | Python =     1.383
+
+. newey f_pt imbal3 kurs3, lag(3)
+
+Regression with Newey–West standard errors      Number of obs     =         43
+Maximum lag = 3                                 F(  2,        40) =       7.07
+                                                Prob > F          =     0.0023
+
+------------------------------------------------------------------------------
+             |             Newey–West
+        f_pt | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+      imbal3 |   2.091905   .6131019     3.41   0.001       .85278    3.331031
+       kurs3 |   .3638316   .2204231     1.65   0.107      -.08166    .8093233
+       _cons |  -2.066269    .710675    -2.91   0.006    -3.502597   -.6299417
+------------------------------------------------------------------------------
+
+. cek "Pendapatan tetap, kurs" `=_b[imbal3]' 2.092 0.005
+COCOK | Pendapatan tetap, kurs | Stata =     2.092 | Python =     2.092
+
+. newey f_pt imbal3 L.sbn10, lag(3)
+
+Regression with Newey–West standard errors      Number of obs     =         46
+Maximum lag = 3                                 F(  2,        43) =       5.60
+                                                Prob > F          =     0.0069
+
+------------------------------------------------------------------------------
+             |             Newey–West
+        f_pt | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+      imbal3 |   1.092201   .5069588     2.15   0.037     .0698207     2.11458
+             |
+       sbn10 |
+         L1. |  -2.335656   1.564178    -1.49   0.143    -5.490121    .8188086
+             |
+       _cons |   15.01182   10.75845     1.40   0.170    -6.684672    36.70831
+------------------------------------------------------------------------------
+
+. cek "Pendapatan tetap, yield SBN" `=_b[imbal3]' 1.092 0.005
+COCOK | Pendapatan tetap, yield SBN | Stata =     1.092 | Python =     1.092
+
+. newey f_pt imbal3 if th != 2025, lag(3) force      // force: ada jeda setahun
+
+Regression with Newey–West standard errors      Number of obs     =         34
+Maximum lag = 3                                 F(  1,        32) =       7.79
+                                                Prob > F          =     0.0088
+
+------------------------------------------------------------------------------
+             |             Newey–West
+        f_pt | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+      imbal3 |   .7087569   .2540199     2.79   0.009     .1913353    1.226178
+       _cons |   -1.30995   .4581973    -2.86   0.007    -2.243267   -.3766323
+------------------------------------------------------------------------------
+
+. cek "Pendapatan tetap, tanpa 2025" `=_b[imbal3]' 0.709 0.005
+COCOK | Pendapatan tetap, tanpa 2025 | Stata =     0.709 | Python =     0.709
+
+. newey selisih imbal3 L.selisih, lag(3)
+
+Regression with Newey–West standard errors      Number of obs     =         45
+Maximum lag = 3                                 F(  2,        42) =      14.73
+                                                Prob > F          =     0.0000
+
+------------------------------------------------------------------------------
+             |             Newey–West
+     selisih | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+      imbal3 |   .8497724   .4083148     2.08   0.044     .0257598    1.673785
+             |
+     selisih |
+         L1. |   .3763322   .1634357     2.30   0.026     .0465057    .7061587
+             |
+       _cons |  -.7867488   .4001661    -1.97   0.056    -1.594317    .0208192
+------------------------------------------------------------------------------
+
+. cek "Selisih, arus bulan lalu" `=_b[imbal3]' 0.850 0.005
+COCOK | Selisih, arus bulan lalu | Stata =     0.850 | Python =     0.850
+
+. newey selisih imbal3 ihsg3, lag(3)
+
+Regression with Newey–West standard errors      Number of obs     =         43
+Maximum lag = 3                                 F(  2,        40) =       5.26
+                                                Prob > F          =     0.0094
+
+------------------------------------------------------------------------------
+             |             Newey–West
+     selisih | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+      imbal3 |   .9749897   .3781159     2.58   0.014      .210789     1.73919
+       ihsg3 |    .092501   .0524039     1.77   0.085    -.0134113    .1984133
+       _cons |   -.849056   .6228181    -1.36   0.180    -2.107818    .4097064
+------------------------------------------------------------------------------
+
+. cek "Selisih, IHSG" `=_b[imbal3]' 0.975 0.005
+COCOK | Selisih, IHSG | Stata =     0.975 | Python =     0.975
+
+. newey selisih imbal3 L.bi_rate, lag(3)
+
+Regression with Newey–West standard errors      Number of obs     =         46
+Maximum lag = 3                                 F(  2,        43) =       4.02
+                                                Prob > F          =     0.0251
+
+------------------------------------------------------------------------------
+             |             Newey–West
+     selisih | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+      imbal3 |    1.20404   .4254363     2.83   0.007     .3460665    2.062014
+             |
+     bi_rate |
+         L1. |    -1.0612   1.068958    -0.99   0.326     -3.21696     1.09456
+             |
+       _cons |   4.744438   6.107995     0.78   0.442    -7.573509    17.06238
+------------------------------------------------------------------------------
+
+. cek "Selisih, BI-Rate" `=_b[imbal3]' 1.204 0.005
+COCOK | Selisih, BI-Rate | Stata =     1.204 | Python =     1.204
+
+. newey selisih imbal3 kurs3, lag(3)
+
+Regression with Newey–West standard errors      Number of obs     =         43
+Maximum lag = 3                                 F(  2,        40) =       9.63
+                                                Prob > F          =     0.0004
+
+------------------------------------------------------------------------------
+             |             Newey–West
+     selisih | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+      imbal3 |      1.981   .4634662     4.27   0.000     1.044299      2.9177
+       kurs3 |   .3887626    .218632     1.78   0.083    -.0531092    .8306344
+       _cons |   -2.39976   .7510706    -3.20   0.003    -3.917731   -.8817902
+------------------------------------------------------------------------------
+
+. cek "Selisih, kurs" `=_b[imbal3]' 1.981 0.005
+COCOK | Selisih, kurs | Stata =     1.981 | Python =     1.981
+
+. newey selisih imbal3 L.sbn10, lag(3)
+
+Regression with Newey–West standard errors      Number of obs     =         46
+Maximum lag = 3                                 F(  2,        43) =       3.90
+                                                Prob > F          =     0.0277
+
+------------------------------------------------------------------------------
+             |             Newey–West
+     selisih | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+      imbal3 |   1.081862   .6231936     1.74   0.090    -.1749273    2.338652
+             |
+       sbn10 |
+         L1. |  -1.029491   2.225868    -0.46   0.646    -5.518382      3.4594
+             |
+       _cons |   5.812999   15.21762     0.38   0.704    -24.87625    36.50225
+------------------------------------------------------------------------------
+
+. cek "Selisih, yield SBN" `=_b[imbal3]' 1.082 0.005
+COCOK | Selisih, yield SBN | Stata =     1.082 | Python =     1.082
+
+. newey selisih imbal3 if th != 2025, lag(3) force      // force: ada jeda setahun
+
+Regression with Newey–West standard errors      Number of obs     =         34
+Maximum lag = 3                                 F(  1,        32) =       2.59
+                                                Prob > F          =     0.1171
+
+------------------------------------------------------------------------------
+             |             Newey–West
+     selisih | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+      imbal3 |    .528018   .3278903     1.61   0.117    -.1398726    1.195909
+       _cons |  -1.601552    .506689    -3.16   0.003    -2.633644   -.5694603
+------------------------------------------------------------------------------
+
+. cek "Selisih, tanpa 2025" `=_b[imbal3]' 0.528 0.005
+COCOK | Selisih, tanpa 2025 | Stata =     0.528 | Python =     0.528
+
+. * Simulasi yield dan bootstrap (hal. 14) ada di kode/03_simulasi_yield.py
+. 
+. display as result "SELESAI: Kajian Reksa Dana"
+SELESAI: Kajian Reksa Dana
+
+. log close
+      name:  <unnamed>
+       log:  log file\Kajian_Reksa_Dana_Azka Azfalah Nauval.log
+  log type:  text
+ closed on:  31 Dec 2026, 15:45:07
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------

@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+desktop.ini
+~$*
+data/data_bulanan.csv
+data/indeks_reksadana.csv
+data/ihsg_yield_harian_2026.csv
+sumber_asli/

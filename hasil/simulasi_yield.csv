@@ -1,0 +1,6 @@
+model,"naik_0,5",naik_1,"naik_1,5",bawah80_naik_1,atas80_naik_1
+"Model 1 (tanpa 2025, plus arus bulan lalu)",5.17,10.06,14.67,2.22,17.68
+"Model 2 (tanpa 2025, imbal hasil saja)",6.45,12.54,18.27,6.59,18.11
+"Model 3 (semua data, plus arus bulan lalu)",9.88,19.01,27.42,8.89,30.29
+"Model 4 (semua data, imbal hasil saja)",13.19,25.33,36.48,15.18,34.24
+Harga turun,3.13,6.24,9.34,,

@@ -1,0 +1,16 @@
+Penyusutan 2026   : -51.4
+  arus keluar     : -48.1 (94%)
+  efek harga      : -3.3 (6%)
+Arus kumulatif    : puncak 97.8 pada 2026-02, akhir 36.5
+Juli-Desember 2025: 75.9
+Arus per tahun    : {'2023': -4.7, '2024': -1.9, '2025': 84.6, '2026': -48.1}
+Korelasi dengan OJK: 0.93 (16 bulan)
+Empat jenis, Januari-Oktober 2026: -43.5
+
+Kalau imbal hasil indeks meleset (poin per bulan):
+  -0.3: arus -40.4, porsi 79%
+  -0.2: arus -43.0, porsi 84%
+  -0.1: arus -45.5, porsi 89%
+  +0.1: arus -50.7, porsi 99%
+  +0.2: arus -53.2, porsi 104%
+  +0.3: arus -55.8, porsi 109%
